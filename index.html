@@ -67,10 +67,11 @@
   }
   .chips { display: flex; gap: 10px; }
   .chip {
-    border: 1px solid var(--line); background: var(--soft); color: var(--ink); border-radius: 12px;
-    padding: 8px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    border: 1px solid transparent; background: #f3f4f6; color: #4b5563; border-radius: 10px;
+    padding: 7px 13px; font-size: 13px; display: inline-flex; align-items: center; cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
   }
-  .chip.active { background: var(--blue-soft); border-color: #c7d8fb; color: var(--blue); }
+  .chip.active { background: var(--blue-soft); color: var(--blue); }
   .send-btn {
     width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--blue); color: #fff;
     font-size: 17px; cursor: pointer; flex: none;
@@ -91,6 +92,7 @@
   .answer-meta { color: var(--muted); font-size: 12px; }
   .avatar { width: 34px; height: 34px; border-radius: 11px; overflow: hidden; flex: none; background: var(--soft); }
   .avatar svg { width: 100%; height: 100%; display: block; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bot-row { display: flex; gap: 10px; align-items: flex-start; }
   .bot-row .bubble { background: var(--card); border: 1px solid var(--line); border-radius: 14px; max-width: 78%; padding: 11px 13px; }
 
@@ -167,8 +169,8 @@
         <button id="sendBtn" class="send-btn" type="button">↑</button>
       </div>
       <div class="chips">
-        <span class="chip active" id="chipThink">◈ 深度思考</span>
-        <span class="chip" id="chipSearch">◎ 智能搜索</span>
+        <span class="chip active" id="chipThink">深度思考</span>
+        <span class="chip" id="chipSearch">智能搜索</span>
       </div>
     </div>
     <p class="composer-note">内容由 AI 生成，请仔细甄别</p>
@@ -225,6 +227,7 @@
   ];
   const THINK_MIN = 18;
   const THINK_MAX = 32;
+  const AVATAR_IMG = ""; // 收到照片后把图片地址填到这里，即替换全部 SVG 头像
   let variantIndex = 0;
   let currentQuestion = "";
   let currentAnswer = "";
@@ -248,6 +251,9 @@
   const headerAvatar = document.getElementById("headerAvatar");
 
   function avatarMarkup(v) {
+    if (AVATAR_IMG) {
+      return `<img src="${escapeHtml(AVATAR_IMG)}" alt="头像">`;
+    }
     return `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <circle cx="32" cy="34" r="24" fill="${v.bg}"/>
@@ -291,10 +297,7 @@
   });
 
   const chipEls = document.querySelectorAll(".chip");
-  chipEls.forEach((chip) => chip.addEventListener("click", () => {
-    chipEls.forEach((c) => c.classList.remove("active"));
-    chip.classList.add("active");
-  }));
+  chipEls.forEach((chip) => chip.addEventListener("click", () => chip.classList.toggle("active")));
 
   submitAnswer.addEventListener("click", () => {
     const answer = taskAnswer.value.trim();
