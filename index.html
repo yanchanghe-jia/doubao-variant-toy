@@ -34,13 +34,14 @@
     color: #fff; text-align: center; font-size: 12px; letter-spacing: 0.02em; padding: 9px 12px;
   }
   .topbar {
+    position: relative; z-index: 16;
     display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line);
   }
   .menu { font-size: 18px; color: var(--muted); cursor: pointer; }
   .topbar-title { flex: 1; font-size: 17px; font-weight: 600; }
   .menu-backdrop { position: absolute; inset: 0; background: rgba(20, 24, 33, 0.25); z-index: 14; }
   .side-menu {
-    position: absolute; top: 58px; bottom: 0; left: 0; width: 78%; max-width: 300px; background: var(--card);
+    position: absolute; top: 0; bottom: 0; left: 0; width: 78%; max-width: 300px; background: var(--card);
     border-right: 1px solid var(--line); box-shadow: var(--shadow); z-index: 15; display: flex; flex-direction: column;
   }
   .side-menu-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; font-size: 13px; color: var(--muted); }
