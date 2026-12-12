@@ -26,7 +26,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
     display: flex; justify-content: center;
   }
-  .app { width: 100%; max-width: 440px; height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
+  .app { position: relative; width: 100%; max-width: 440px; height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
 
   /* top banner */
   .banner {
@@ -36,8 +36,22 @@
   .topbar {
     display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line);
   }
-  .menu { font-size: 18px; color: var(--muted); }
+  .menu { font-size: 18px; color: var(--muted); cursor: pointer; }
   .topbar-title { flex: 1; font-size: 17px; font-weight: 600; }
+  .side-menu {
+    position: absolute; top: 58px; left: 12px; right: 12px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); z-index: 15; overflow: hidden;
+  }
+  .side-menu-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; font-size: 13px; color: var(--muted); }
+  .plus-btn {
+    width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--blue); color: #fff;
+    font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .menu-history { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; }
+  .menu-row { padding: 11px 14px; font-size: 14px; border-top: 1px solid var(--line); cursor: pointer; display: flex; gap: 8px; }
+  .menu-row:hover { background: var(--soft); }
+  .menu-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-empty { padding: 18px 14px; color: var(--muted); font-size: 13px; text-align: center; }
   .free-pill {
     background: var(--green-soft); color: var(--green); font-size: 12px; border-radius: 999px;
     padding: 5px 10px; display: inline-flex; align-items: center; gap: 5px;
@@ -151,11 +165,19 @@
   <div class="banner">🎨 完全免费 · 无需登录 · 不限次数 · 全部功能开放</div>
 
   <header class="topbar">
-    <span class="menu">☰</span>
+    <span id="menuBtn" class="menu">☰</span>
     <span id="topTitle" class="topbar-title">新对话</span>
     <span class="free-pill">完全免费</span>
     <span class="share">↗</span>
   </header>
+
+  <div id="sideMenu" class="side-menu hidden">
+    <div class="side-menu-head">
+      <span>对话记录</span>
+      <button id="newChatBtn" class="plus-btn" type="button" title="新对话">＋</button>
+    </div>
+    <div id="menuHistory" class="menu-history"></div>
+  </div>
 
   <!-- 首页欢迎 -->
   <main id="welcomeView" class="welcome">
@@ -258,7 +280,10 @@
   const gateYes = document.getElementById("gateYes");
   const viewAnswer = document.getElementById("viewAnswer");
   const headerAvatar = document.getElementById("headerAvatar");
-  const topTitle = document.getElementById("topTitle");
+  const menuBtn = document.getElementById("menuBtn");
+  const sideMenu = document.getElementById("sideMenu");
+  const menuHistory = document.getElementById("menuHistory");
+  const newChatBtn = document.getElementById("newChatBtn");
 
   function avatarMarkup(v) {
     if (AVATAR_IMG) {
@@ -350,7 +375,18 @@
     chatView.classList.remove("hidden");
     chatView.innerHTML = history.map(roundMarkup).join("");
     bindCopyRows();
+    renderMenuHistory();
     chatView.scrollTop = chatView.scrollHeight;
+  }
+
+  function renderMenuHistory() {
+    if (!history.length) {
+      menuHistory.innerHTML = '<div class="menu-empty">暂无对话记录</div>';
+      return;
+    }
+    menuHistory.innerHTML = history.map((rec, i) =>
+      `<div class="menu-row" data-i="${i}"><span>${escapeHtml(rec.q)}</span></div>`
+    ).join("");
   }
 
   function sendQuestion() {
@@ -431,12 +467,33 @@
 
   viewAnswer.addEventListener("click", finalizeRound);
 
-  topTitle.addEventListener("click", () => {
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    sideMenu.classList.toggle("hidden");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!sideMenu.classList.contains("hidden") && !sideMenu.contains(e.target) && !menuBtn.contains(e.target)) {
+      sideMenu.classList.add("hidden");
+    }
+  });
+
+  menuHistory.addEventListener("click", (e) => {
+    const row = e.target.closest(".menu-row");
+    if (!row) return;
+    const i = Number(row.dataset.i);
+    const rows = [...chatView.querySelectorAll(".bot-row")];
+    if (rows[i]) rows[i].scrollIntoView({ behavior: "smooth", block: "center" });
+    sideMenu.classList.add("hidden");
+  });
+
+  newChatBtn.addEventListener("click", () => {
     clearTimeout(spinnerTimer);
     clearTimeout(typeTimer);
     history = [];
     writeHistory();
     renderHistory();
+    sideMenu.classList.add("hidden");
     setBusy(false);
   });
 
