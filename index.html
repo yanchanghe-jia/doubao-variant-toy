@@ -38,9 +38,10 @@
   }
   .menu { font-size: 18px; color: var(--muted); cursor: pointer; }
   .topbar-title { flex: 1; font-size: 17px; font-weight: 600; }
+  .menu-backdrop { position: absolute; inset: 0; background: rgba(20, 24, 33, 0.25); z-index: 14; }
   .side-menu {
-    position: absolute; top: 58px; left: 12px; right: 12px; background: var(--card);
-    border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); z-index: 15; overflow: hidden;
+    position: absolute; top: 58px; bottom: 0; left: 0; width: 78%; max-width: 300px; background: var(--card);
+    border-right: 1px solid var(--line); box-shadow: var(--shadow); z-index: 15; display: flex; flex-direction: column;
   }
   .side-menu-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; font-size: 13px; color: var(--muted); }
   .plus-btn {
@@ -50,7 +51,7 @@
   .menu-search { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
   .menu-search span { color: var(--muted); font-size: 15px; }
   .menu-search input { flex: 1; border: 0; background: transparent; font: inherit; outline: none; min-width: 0; }
-  .menu-history { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; }
+  .menu-history { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
   .menu-group { padding: 10px 14px 4px; color: var(--muted); font-size: 12px; }
   .menu-row { padding: 11px 14px; font-size: 14px; border-top: 1px solid var(--line); cursor: pointer; display: flex; gap: 8px; }
   .menu-row:hover { background: var(--soft); }
@@ -175,6 +176,7 @@
     <span id="shareBtn" class="share">↗</span>
   </header>
 
+  <div id="menuBackdrop" class="menu-backdrop hidden"></div>
   <div id="sideMenu" class="side-menu hidden">
     <div class="side-menu-head">
       <span>对话记录</span>
@@ -271,9 +273,14 @@
   let currentAnswer = "";
   let thinkSeconds = 0;
   let freshRound = false;
+  let currentSession = genId();
   let taskStart = 0;
   let typeTimer = null;
   let spinnerTimer = null;
+
+  function genId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
 
   const welcomeView = document.getElementById("welcomeView");
   const chatView = document.getElementById("chatView");
@@ -291,6 +298,7 @@
   const headerAvatar = document.getElementById("headerAvatar");
   const menuBtn = document.getElementById("menuBtn");
   const sideMenu = document.getElementById("sideMenu");
+  const menuBackdrop = document.getElementById("menuBackdrop");
   const menuHistory = document.getElementById("menuHistory");
   const menuSearch = document.getElementById("menuSearch");
   const newChatBtn = document.getElementById("newChatBtn");
@@ -399,29 +407,41 @@
     return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月`;
   }
 
-  function filteredRecords() {
+  function filteredSessions() {
     const kw = menuSearch.value.trim().toLowerCase();
-    return history.map((rec, i) => ({ rec, i })).filter(({ rec }) => {
-      if (!kw) return true;
-      return rec.q.toLowerCase().includes(kw) || String(rec.a).toLowerCase().includes(kw);
+    const groups = new Map();
+    history.forEach((rec, i) => {
+      const sid = rec.session || "legacy";
+      if (!groups.has(sid)) groups.set(sid, []);
+      groups.get(sid).push({ rec, i });
     });
+    let list = [...groups.entries()].map(([sid, rows]) => ({ sid, rows }));
+    if (kw) {
+      list = list.filter(({ rows }) => rows.some(({ rec }) =>
+        rec.q.toLowerCase().includes(kw) || String(rec.a).toLowerCase().includes(kw)
+      ));
+    }
+    return list;
   }
 
   function renderMenuHistory() {
-    const items = filteredRecords();
-    if (!items.length) {
+    const sessions = filteredSessions();
+    if (!sessions.length) {
       menuHistory.innerHTML = '<div class="menu-empty">暂无对话记录</div>';
       return;
     }
-    const groups = new Map();
-    items.forEach(({ rec, i }) => {
-      const label = monthLabel(rec.at);
-      if (!groups.has(label)) groups.set(label, []);
-      groups.get(label).push({ rec, i });
+    const monthGroups = new Map();
+    sessions.forEach(({ rows }) => {
+      const label = monthLabel(rows[0].rec.at);
+      if (!monthGroups.has(label)) monthGroups.set(label, []);
+      monthGroups.get(label).push(rows);
     });
-    menuHistory.innerHTML = [...groups.entries()].map(([label, rows]) =>
+    menuHistory.innerHTML = [...monthGroups.entries()].map(([label, rowsList]) =>
       `<div class="menu-group">${escapeHtml(label)}</div>` +
-      rows.map(({ rec, i }) => `<div class="menu-row" data-i="${i}"><span>${escapeHtml(rec.q)}</span></div>`).join("")
+      rowsList.map((rows) => {
+        const first = rows[0];
+        return `<div class="menu-row" data-i="${first.i}"><span>${escapeHtml(first.rec.q)}</span></div>`;
+      }).join("")
     ).join("");
   }
 
@@ -453,7 +473,7 @@
   function finalizeRound() {
     hide(successModal);
     freshRound = true;
-    history.push({ q: currentQuestion, a: currentAnswer, sec: thinkSeconds, tags: activeTags(), at: Date.now() });
+    history.push({ q: currentQuestion, a: currentAnswer, sec: thinkSeconds, tags: activeTags(), at: Date.now(), session: currentSession });
     writeHistory();
     renderHistory();
     showSpinnerLatest();
@@ -514,12 +534,15 @@
 
   menuBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    sideMenu.classList.toggle("hidden");
+    const open = sideMenu.classList.contains("hidden");
+    sideMenu.classList.toggle("hidden", !open);
+    menuBackdrop.classList.toggle("hidden", !open);
   });
 
   document.addEventListener("click", (e) => {
     if (!sideMenu.classList.contains("hidden") && !sideMenu.contains(e.target) && !menuBtn.contains(e.target)) {
       sideMenu.classList.add("hidden");
+      menuBackdrop.classList.add("hidden");
     }
   });
 
@@ -535,10 +558,12 @@
   newChatBtn.addEventListener("click", () => {
     clearTimeout(spinnerTimer);
     clearTimeout(typeTimer);
+    currentSession = genId();
     history = [];
     writeHistory();
     renderHistory();
     sideMenu.classList.add("hidden");
+    menuBackdrop.classList.add("hidden");
     setBusy(false);
   });
 
