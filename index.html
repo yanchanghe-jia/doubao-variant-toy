@@ -90,6 +90,11 @@
   .thinking-row { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
   .answer-text { font-size: 15px; line-height: 1.9; white-space: pre-wrap; }
   .answer-text.typing::after { content: "▍"; color: var(--muted); margin-left: 2px; }
+  .spinner {
+    width: 22px; height: 22px; border: 2px solid var(--line); border-top-color: var(--blue);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .action-row { display: flex; align-items: center; gap: 18px; color: var(--muted); font-size: 15px; }
   .answer-meta { color: var(--muted); font-size: 12px; }
   .avatar { width: 34px; height: 34px; border-radius: 11px; overflow: hidden; flex: none; background: var(--soft); }
@@ -237,6 +242,7 @@
   let thinkSeconds = 0;
   let taskStart = 0;
   let typeTimer = null;
+  let spinnerTimer = null;
 
   const welcomeView = document.getElementById("welcomeView");
   const chatView = document.getElementById("chatView");
@@ -377,7 +383,16 @@
     history.push({ q: currentQuestion, a: currentAnswer, sec: thinkSeconds, tags: activeTags() });
     writeHistory();
     renderHistory();
-    typewriteLatest();
+    showSpinnerLatest();
+  }
+
+  function showSpinnerLatest() {
+    const rows = [...chatView.querySelectorAll(".bot-row")];
+    const bubble = rows.length ? rows[rows.length - 1].querySelector(".answer-text") : null;
+    if (!bubble) { setBusy(false); return; }
+    bubble.innerHTML = '<div class="spinner" aria-label="加载中"></div>';
+    const delay = 1000 + Math.random() * 2000;
+    spinnerTimer = setTimeout(typewriteLatest, delay);
   }
 
   function typewriteLatest() {
@@ -417,6 +432,8 @@
   viewAnswer.addEventListener("click", finalizeRound);
 
   topTitle.addEventListener("click", () => {
+    clearTimeout(spinnerTimer);
+    clearTimeout(typeTimer);
     history = [];
     writeHistory();
     renderHistory();
