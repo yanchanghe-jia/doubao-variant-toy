@@ -89,6 +89,7 @@
   }
   .thinking-row { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
   .answer-text { font-size: 15px; line-height: 1.9; white-space: pre-wrap; }
+  .answer-text.typing::after { content: "▍"; color: var(--muted); margin-left: 2px; }
   .action-row { display: flex; align-items: center; gap: 18px; color: var(--muted); font-size: 15px; }
   .answer-meta { color: var(--muted); font-size: 12px; }
   .avatar { width: 34px; height: 34px; border-radius: 11px; overflow: hidden; flex: none; background: var(--soft); }
@@ -212,7 +213,6 @@
       <span class="quota-num">+1</span>
       <span class="quota-label">免费额度已到账<small>仅限本次使用</small></span>
     </div>
-    <button id="viewAnswer" class="btn btn-primary btn-block" type="button">查看我的回答</button>
   </div>
 </div>
 
@@ -235,6 +235,7 @@
   let currentAnswer = "";
   let thinkSeconds = 0;
   let taskStart = 0;
+  let typeTimer = null;
 
   const welcomeView = document.getElementById("welcomeView");
   const chatView = document.getElementById("chatView");
@@ -248,7 +249,6 @@
   const submitAnswer = document.getElementById("submitAnswer");
   const gateNo = document.getElementById("gateNo");
   const gateYes = document.getElementById("gateYes");
-  const viewAnswer = document.getElementById("viewAnswer");
   const headerAvatar = document.getElementById("headerAvatar");
   const topTitle = document.getElementById("topTitle");
 
@@ -370,20 +370,42 @@
   const chipEls = document.querySelectorAll(".chip");
   chipEls.forEach((chip) => chip.addEventListener("click", () => chip.classList.toggle("active")));
 
+  function finalizeRound() {
+    hide(successModal);
+    history.push({ q: currentQuestion, a: currentAnswer, sec: thinkSeconds, tags: activeTags() });
+    writeHistory();
+    renderHistory();
+    typewriteLatest();
+  }
+
+  function typewriteLatest() {
+    const rows = [...chatView.querySelectorAll(".bot-row")];
+    const bubble = rows.length ? rows[rows.length - 1].querySelector(".answer-text") : null;
+    const rec = history[history.length - 1];
+    if (!bubble || !rec || !rec.a) { setBusy(false); return; }
+    const full = rec.a;
+    let i = 0;
+    bubble.textContent = "";
+    bubble.classList.add("typing");
+    typeTimer = setInterval(() => {
+      i += 1;
+      bubble.textContent = full.slice(0, i);
+      chatView.scrollTop = chatView.scrollHeight;
+      if (i >= full.length) {
+        clearInterval(typeTimer);
+        bubble.classList.remove("typing");
+        setBusy(false);
+      }
+    }, 26);
+  }
+
   submitAnswer.addEventListener("click", () => {
     const answer = taskAnswer.value.trim();
     currentAnswer = answer || "这个问题我先记在小本本上了，下次再细聊。";
     thinkSeconds = Math.max(0.1, (Date.now() - taskStart) / 1000);
     hide(taskModal);
     show(successModal);
-  });
-
-  viewAnswer.addEventListener("click", () => {
-    hide(successModal);
-    history.push({ q: currentQuestion, a: currentAnswer, sec: thinkSeconds, tags: activeTags() });
-    writeHistory();
-    renderHistory();
-    setBusy(false);
+    setTimeout(finalizeRound, 900);
   });
 
   topTitle.addEventListener("click", () => {
