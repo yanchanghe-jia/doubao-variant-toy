@@ -45,10 +45,9 @@
     border-right: 1px solid var(--line); box-shadow: var(--shadow); z-index: 15; display: flex; flex-direction: column;
   }
   .plus-btn {
-    width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--blue); color: #fff;
-    font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: none;
+    height: 30px; padding: 0 12px; border: 0; border-radius: 15px; background: var(--blue); color: #fff;
+    font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; flex: none; white-space: nowrap;
   }
-  .menu-close { border: 0; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; padding: 4px; flex: none; }
   .menu-search { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
   .menu-search span { color: var(--muted); font-size: 15px; }
   .menu-search input { flex: 1; border: 0; background: transparent; font: inherit; outline: none; min-width: 0; }
@@ -182,8 +181,7 @@
     <div class="menu-search">
       <span>⌕</span>
       <input id="menuSearch" type="text" placeholder="搜索对话内容…" autocomplete="off" />
-      <button id="newChatBtn" class="plus-btn" type="button" title="新对话">＋</button>
-      <button id="menuClose" class="menu-close" type="button" title="关闭菜单">✕</button>
+      <button id="newChatBtn" class="plus-btn" type="button" title="新对话">＋ 新对话</button>
     </div>
     <div id="menuHistory" class="menu-history"></div>
   </div>
@@ -300,7 +298,6 @@
   const menuBackdrop = document.getElementById("menuBackdrop");
   const menuHistory = document.getElementById("menuHistory");
   const menuSearch = document.getElementById("menuSearch");
-  const menuClose = document.getElementById("menuClose");
   const newChatBtn = document.getElementById("newChatBtn");
   const shareBtn = document.getElementById("shareBtn");
 
@@ -540,11 +537,6 @@
   menuBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     setMenu(sideMenu.classList.contains("hidden"));
-  });
-
-  menuClose.addEventListener("click", (e) => {
-    e.stopPropagation();
-    setMenu(false);
   });
 
   document.addEventListener("click", (e) => {
